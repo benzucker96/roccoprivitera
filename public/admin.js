@@ -62,6 +62,11 @@ class Frame {
     this.onChange = onChange;
     this.sampleText = el('div');
     this.sample = el('div', { className: 'sample' }, this.sampleText);
+    if (name !== 'card') {
+      this.sample.append(
+        el('p', { className: 'viewers', textContent: '3,482 people are viewing this site' }),
+        el('p', { className: 'report', textContent: 'Report this website' }));
+    }
     this.sample.style.cssText = `width:${this.width}px;height:${this.height}px`;
     this.screen = el('div', { className: 'screen' }, this.sample);
     this.screen.style.aspectRatio = `${this.width} / ${this.height}`;
@@ -154,14 +159,28 @@ class Frame {
     node.setAttribute('role', 'group');
     node.setAttribute('aria-label', `Text position on ${this.name}. Use the arrow keys to move it.`);
     let grab = null;
+    const release = () => {
+      grab = null;
+      for (const guide of this.guides) guide.hidden = true;
+    };
     node.addEventListener('pointerdown', (e) => {
-      e.stopPropagation(); // the picture underneath stays put
+      if (this.img && (grab || this.pointers.size)) {
+        // A second finger means a pinch, so the picture takes over.
+        if (grab) {
+          this.screen.setPointerCapture(grab.id);
+          this.pointers.set(grab.id, grab.last);
+          release();
+        }
+        return;
+      }
+      e.stopPropagation(); // one finger moves the text and leaves the picture alone
       if (grab) return;
       node.setPointerCapture(e.pointerId);
-      grab = { id: e.pointerId, x: e.clientX, y: e.clientY, from: { ...this.position } };
+      grab = { id: e.pointerId, last: e, x: e.clientX, y: e.clientY, from: { ...this.position } };
     });
     node.addEventListener('pointermove', (e) => {
       if (e.pointerId !== grab?.id) return;
+      grab.last = e;
       const shrink = this.screen.clientWidth / this.width;
       const along = (axis, delta) => {
         if (!this.free[axis]) return grab.from[axis];
@@ -178,9 +197,7 @@ class Frame {
       this.guides[1].hidden = this.position.y !== 0.5;
     });
     for (const type of ['pointerup', 'pointercancel']) node.addEventListener(type, (e) => {
-      if (e.pointerId !== grab?.id) return;
-      grab = null;
-      for (const guide of this.guides) guide.hidden = true;
+      if (e.pointerId === grab?.id) release();
     });
     node.addEventListener('keydown', (e) => {
       const [x, y] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [];

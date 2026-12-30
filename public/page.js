@@ -46,6 +46,13 @@ addEventListener('pageshow', (event) => { if (event.persisted) listen(); });
 
 fetch('/api/visit', { method: 'POST', keepalive: true }).catch(() => {});
 
+const viewers = document.getElementById('viewers');
+function countViewers() {
+  viewers.textContent = `${viewersAt(Math.floor(Date.now() / 1000)).toLocaleString()} people are viewing this site`;
+  setTimeout(countViewers, 1000 - (Date.now() % 1000)); // stay on the second, so every screen matches
+}
+countViewers();
+
 let taps = [];
 document.getElementById('dot').addEventListener('click', () => {
   const now = Date.now();

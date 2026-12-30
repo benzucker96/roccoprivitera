@@ -1,0 +1,218 @@
+// "Report this website": a support chat that is no help. Nothing typed here is sent or stored.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const chat = $('chat');
+  const log = $('log');
+  const replies = $('replies');
+
+  // ---------- the script ----------
+  // say: Dennis talks, after typing for that many seconds. ask: waits for an answer, any answer.
+
+  async function script({ say, note, ask, captcha, review, verdict }) {
+    for (let appeal = 0; ; appeal++) {
+      if (!appeal) {
+        await note('You are now connected with Dennis.', 1);
+        await say('Thank you for contacting Website Support. My name is Dennis.', 1.5);
+        await say('How can I help you today?', 1.5);
+        await ask('Take this website down', 'This website is about me');
+        await say('I’m sorry to hear that.', 2);
+        await say('To confirm, you would like to submit a compliment?', 2.5);
+        await ask('No, a complaint', 'No');
+        await say('Thank you. I have recorded your compliment.', 2.5);
+      } else {
+        await note('Your appeal has been assigned to Dennis.', 1);
+        await say('Thank you for filing an appeal. My name is Dennis. We have not met.', 2.5);
+      }
+      await say('Can you describe the website?', 2);
+      await ask('It has my name on it', 'You can see it');
+      await say('One moment while I look at the website.', 1.5);
+      await say('I have looked at the website.', 6);
+      await say('It is very good.', 2.5);
+      await ask('Let me speak to a manager', 'That is not the point');
+      await say('Of course. I will transfer you to a manager.', 2);
+      await note('Dennis has left the chat.', 1);
+      await note('Dennis (Manager) has joined the chat.', 3.5);
+      await say('Hello, this is Dennis. I understand you have been speaking with Dennis.', 3);
+      await say('How would you rate Dennis?', 2);
+      await ask('1 star', 'You are Dennis');
+      await say('Thank you. Five stars.', 2);
+      await say('Before I can process your report, I need to verify that you are Rocco.', 3);
+      await captcha();
+      await say('You were unable to verify that you are Rocco.', 2.5);
+      await say('This is consistent with our records of Rocco. We can continue.', 3);
+      await say('Please review your report and press Submit.', 2);
+      await review();
+      await say('Thank you. Your report will be reviewed within 90 business days.', 2);
+      await say('The review is complete.', 3.5);
+      await verdict(appeal);
+    }
+  }
+
+  const REASONS = [
+    'The website was found to be accurate.',
+    'The appeal was reviewed by Dennis, who agreed with Dennis.',
+    'The website has been here longer than you have.',
+    'You have now visited the website several times.',
+    'Dennis is at lunch.',
+  ];
+
+  // ---------- how it runs ----------
+
+  function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+  function add(node) {
+    log.append(node);
+    log.scrollTop = log.scrollHeight;
+    return node;
+  }
+
+  let stop = () => {}; // ends the current chat
+  let answer = null; // set while Dennis is waiting for a reply
+  let busyWith = null; // set while a step has to be finished first
+
+  function start() {
+    stop();
+    log.replaceChildren();
+    replies.replaceChildren();
+    answer = busyWith = null;
+    let live = true;
+    let timer;
+    stop = () => { live = false; clearTimeout(timer); };
+
+    // Once the chat is closed, waits never finish, which leaves the script parked for good.
+    const wait = (seconds) => new Promise((resolve) => { timer = setTimeout(() => live && resolve(), seconds * 1000); });
+    const caseNumber = `RP-${100000 + Math.floor(Math.random() * 900000)}`;
+
+    const note = async (text, seconds) => { await wait(seconds); add(el('p', { className: 'note', textContent: text })); };
+    const say = async (text, seconds) => {
+      await wait(0.5);
+      const typing = add(el('p', { className: 'typing', textContent: 'Dennis is typing…' }));
+      await wait(seconds);
+      typing.remove();
+      add(el('p', { className: 'them', textContent: text }));
+    };
+    const ask = async (...options) => {
+      replies.replaceChildren(...options.map((text) => {
+        const button = el('button', { type: 'button', textContent: text });
+        button.addEventListener('click', () => send(text));
+        return button;
+      }));
+      log.scrollTop = log.scrollHeight;
+      await new Promise((resolve) => { answer = resolve; });
+      answer = null;
+      replies.replaceChildren();
+    };
+    const step = async (card, reminder, run) => {
+      add(card);
+      busyWith = reminder;
+      await new Promise(run);
+      busyWith = null;
+      card.inert = true;
+    };
+
+    const captcha = () => {
+      const grid = el('div', { id: 'squares' });
+      // All the same picture, just zoomed, turned or mirrored.
+      const looks = ['none', 'scale(1.9)', 'scaleX(-1)', 'scale(3) translateY(8%)', 'rotate(180deg)', 'scale(1.4) rotate(-20deg)', 'scale(2.4) translate(12%, -14%)', 'scale(.6)', 'scale(1.7) scaleX(-1) rotate(12deg)'];
+      looks.forEach((transform, i) => {
+        const img = el('img', { src: '/icon.png', alt: 'Rocco' });
+        img.style.transform = transform;
+        const square = el('button', { type: 'button', ariaLabel: `Square ${i + 1}` }, img);
+        square.setAttribute('aria-pressed', 'false');
+        square.addEventListener('click', () => square.setAttribute('aria-pressed', square.getAttribute('aria-pressed') !== 'true'));
+        grid.append(square);
+      });
+      const wrong = el('p', { className: 'wrong' });
+      wrong.setAttribute('role', 'alert');
+      const verify = el('button', { type: 'button', className: 'solid', textContent: 'Verify' });
+      const card = el('div', { className: 'card' }, el('h3', { textContent: 'Select all squares containing Rocco' }), grid, wrong, verify);
+      return step(card, 'Please complete the verification.', (done) => {
+        let tries = 0;
+        verify.addEventListener('click', () => {
+          const squares = [...grid.children];
+          const picked = squares.filter((s) => s.getAttribute('aria-pressed') === 'true').length;
+          if (!picked) { wrong.textContent = 'Please select at least one Rocco.'; return; }
+          tries++;
+          wrong.textContent = picked < 9 ? `Incorrect. You missed ${9 - picked === 1 ? 'a Rocco' : `${9 - picked} Roccos`}.` : 'Incorrect. One of these is not Rocco.';
+          if (tries >= 3) { verify.disabled = true; wrong.textContent = 'Verification failed.'; done(); return; }
+          for (const square of squares) square.setAttribute('aria-pressed', 'false');
+        });
+      });
+    };
+
+    const facts = (rows) => el('dl', {}, ...rows.flatMap(([name, value]) => [el('dt', { textContent: name }), el('dd', { textContent: value })]));
+
+    const review = () => {
+      const submit = el('button', { type: 'button', className: 'solid', textContent: 'Submit' });
+      const arena = el('div', { className: 'arena' }, submit);
+      const card = el('div', { className: 'card' },
+        el('h3', { textContent: 'Your report' }),
+        facts([['Website', 'RoccoPrivitera.com'], ['Type', 'Compliment'], ['Submitted by', 'Not Rocco'], ['Rating', '5 stars']]),
+        arena);
+      return step(card, 'Please press Submit.', (done) => {
+        let dodges = 0;
+        let justMoved = false;
+        const spots = [[0.02, 0.1], [0.95, 0.8], [0.1, 0.9], [0.9, 0.1], [0.45, 0.95], [0.5, 0.4]];
+        const dodge = () => {
+          const [x, y] = spots[dodges++];
+          submit.style.left = `${x * (arena.clientWidth - submit.offsetWidth)}px`;
+          submit.style.top = `${8 + y * (arena.clientHeight - submit.offsetHeight - 8)}px`;
+        };
+        // Moves the moment a finger lands or a mouse gets close, then ignores the click that follows.
+        submit.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && dodges < spots.length) dodge(); });
+        submit.addEventListener('pointerdown', () => { justMoved = dodges < spots.length; if (justMoved) dodge(); });
+        submit.addEventListener('click', (e) => {
+          if (e.detail && justMoved) return;
+          submit.disabled = true;
+          submit.textContent = 'Sent';
+          done();
+        });
+      });
+    };
+
+    const verdict = (appeal) => {
+      const button = el('button', { type: 'button', className: 'solid', textContent: 'Appeal' });
+      const card = el('div', { className: 'card verdict' },
+        el('div', { className: 'stamp', textContent: appeal ? 'DENIED AGAIN' : 'DENIED' }),
+        facts([['Case number', caseNumber + (appeal ? `-A${appeal}` : '')], ['Reviewed by', 'Dennis'], ['Reason', REASONS[Math.min(appeal, REASONS.length - 1)]]]),
+        button);
+      return step(card, 'This case is closed. You may appeal.', (done) => button.addEventListener('click', done, { once: true }));
+    };
+
+    script({ say, note, ask, captcha, review, verdict });
+  }
+
+  function send(text) {
+    add(el('p', { className: 'me', textContent: text }));
+    if (answer) answer();
+    else if (busyWith) add(el('p', { className: 'them', textContent: busyWith }));
+  }
+
+  $('say').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = $('message');
+    const text = input.value.trim();
+    input.value = '';
+    if (text) send(text);
+  });
+
+  // Keeps the message box above the on-screen keyboard.
+  const fit = () => {
+    chat.style.setProperty('--chat-height', `${visualViewport.height}px`);
+    if (innerWidth < 600) chat.style.top = `${visualViewport.offsetTop}px`;
+    else chat.style.top = '';
+    log.scrollTop = log.scrollHeight;
+  };
+  if (window.visualViewport) for (const type of ['resize', 'scroll']) visualViewport.addEventListener(type, () => chat.open && fit());
+
+  $('report').addEventListener('click', () => {
+    chat.showModal();
+    if (window.visualViewport) fit();
+    start();
+  });
+  $('chat-close').addEventListener('click', () => chat.close());
+  chat.addEventListener('close', () => stop());
+})();

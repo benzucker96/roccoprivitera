@@ -204,6 +204,9 @@ const pageTemplate = file('index.html');
 const statics = {
   '/admin': [file('admin.html'), HTML],
   '/fit.js': [file('fit.js'), 'text/javascript; charset=utf-8'],
+  '/viewers.js': [file('viewers.js'), 'text/javascript; charset=utf-8'],
+  '/report.js': [file('report.js'), 'text/javascript; charset=utf-8'],
+  '/report.css': [file('report.css'), 'text/css; charset=utf-8'],
   '/page.js': [file('page.js'), 'text/javascript; charset=utf-8'],
   '/admin.js': [file('admin.js'), 'text/javascript; charset=utf-8'],
   '/admin.css': [file('admin.css'), 'text/css; charset=utf-8'],
