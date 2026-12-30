@@ -24,10 +24,11 @@
 #log .card { align-self: stretch; padding: 14px; border: 1px solid #c3ccd6; border-radius: 6px; }
 #log .card h3 { margin: 0 0 10px; font-size: 17px; }
 #log .card .wrong { min-height: 1.4em; margin: 10px 0; color: #b0121a; }
+#log .card .right { min-height: 1.4em; margin: 10px 0; color: #17692f; }
 #log .card[inert] { opacity: .55; }
 #log dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
 #log dt { color: #59636e; }
-#log dd { margin: 0; }
+#log dd { margin: 0; overflow-wrap: anywhere; }
 #chat .solid { min-height: 44px; padding: 0 18px; border: 0; border-radius: 4px; background: #1a56c4; color: #fff; font-weight: bold; }
 #squares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 330px; }
 #squares button { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; overflow: hidden; background: #000; }
@@ -38,12 +39,15 @@
 .arena { position: relative; height: 190px; margin-top: 14px; border-top: 1px solid #c3ccd6; }
 .arena .solid { position: absolute; top: 73px; left: calc(50% - 45px); width: 90px; padding: 0; transition: top .12s ease-out, left .12s ease-out; }
 .verdict .stamp { display: inline-block; margin-bottom: 12px; padding: 4px 12px; border: 3px solid #b0121a; color: #b0121a; font-size: 24px; font-weight: bold; }
+.verdict .stamp.good { border-color: #17692f; color: #17692f; }
 .verdict .solid { margin-top: 16px; }
 #replies { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 0 16px 10px; }
 #replies:empty { display: none; }
 #replies button { min-height: 44px; padding: 6px 16px; border: 1px solid #1a56c4; border-radius: 22px; background: #fff; color: #1a56c4; text-align: left; }
 #say { display: flex; gap: 8px; padding: 10px 12px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid #c3ccd6; }
 #say input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid #8a95a1; border-radius: 4px; background: #fff; color: inherit; font: inherit; }
+.arena.still { height: auto; padding-top: 14px; }
+.arena.still .solid { position: static; }
 @media (min-width: 600px) and (min-height: 560px) {
   #chat { top: auto; left: auto; right: 24px; bottom: 24px; width: 400px; height: min(640px, calc(100dvh - 48px)); border-radius: 10px; }
 }

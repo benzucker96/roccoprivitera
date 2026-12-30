@@ -8,12 +8,22 @@
   // ---------- the script ----------
   // say: Yang Le talks, after typing for that many seconds. ask: waits for an answer, any answer.
 
-  async function script({ say, note, ask, captcha, review, verdict }) {
+  async function script(chat) {
+    const { say, note, ask } = chat;
+    await note('You are now connected with Yang Le.', 1);
+    await say('Thank you for contacting Website Support. My name is Yang Le.', 1.5);
+    await say('Are you Rocco?', 1.5);
+    const who = await ask('Yes', 'No');
+    if (/^\W*(no|nope|nah|n|not|i am not|i.?m not|someone else)\b/i.test(who)) return everyoneElse(chat);
+    if (!/^\W*(yes|yeah|yep|yup|y|i am|i.?m|it.?s me|this is|rocco|unfortunately|sadly)\b/i.test(who)) await say('That sounds like something Rocco would say.', 2);
+    return rocco(chat);
+  }
+
+  // Terrible service. Always denied.
+  async function rocco({ say, note, ask, captcha, review, verdict }) {
     for (let appeal = 0; ; appeal++) {
       if (!appeal) {
-        await note('You are now connected with Yang Le.', 1);
-        await say('Thank you for contacting Website Support. My name is Yang Le.', 1.5);
-        await say('How can I help you today?', 1.5);
+        await say('I see. How can I help you today, Rocco?', 2.5);
         await ask('Take this website down', 'This website is about me');
         await say('I’m sorry to hear that.', 2);
         await say('To confirm, you would like to submit a compliment?', 2.5);
@@ -52,7 +62,7 @@
         await ask('No', 'Not yet');
         await say('I did not need to ask.', 2);
       }
-      await captcha();
+      await captcha(false);
       await say('You were unable to verify that you are Rocco.', 2.5);
       if (!appeal) {
         await say('Is there anyone who can vouch for you?', 2);
@@ -62,12 +72,63 @@
       }
       await say('This is consistent with our records of Rocco. We can continue.', 3);
       await say('Please review your report and press Submit.', 2);
-      await review();
+      await review([['Website', 'RoccoPrivitera.com'], ['Type', 'Compliment'], ['Submitted by', 'Not Rocco'], ['Address', 'Staten Island Ferry, lower deck'], ['Royal League titles', '0'], ['Rating', '5 stars']], true);
       await say('Thank you. Your report will be reviewed within 90 business days.', 2);
       await say('The review is complete.', 3.5);
-      await verdict(appeal);
+      await verdict({
+        stamp: appeal ? 'DENIED AGAIN' : 'DENIED',
+        suffix: appeal ? `-A${appeal}` : '',
+        rows: [['Reviewed by', 'Yang Le'], ['Reason', REASONS[Math.min(appeal, REASONS.length - 1)]]],
+        next: 'Appeal',
+        reminder: 'This case is closed. You may appeal.',
+      });
     }
   }
+
+  // Wonderful service. Always approved, and always against Rocco.
+  async function everyoneElse({ say, ask, captcha, review, verdict }) {
+    await say('Thank you. That makes this much easier.', 2);
+    await say('What is your relationship to Rocco?', 1.5);
+    const relation = await ask(...Object.keys(RELATIONS));
+    const [submittedBy, reaction] = RELATIONS[relation] ?? ['Someone who knows Rocco', 'I see. Thank you for telling me.'];
+    await say(reaction, 2);
+    for (let filed = 0; ; filed++) {
+      await say(filed ? 'Welcome back. Would you like to report the website, or Rocco?' : 'Would you like to report the website, or Rocco?', 2);
+      const target = await ask('The website', 'Rocco');
+      await say(/rocco/i.test(target) ? 'Good choice.' : 'The website has done nothing wrong. I have put down Rocco.', 2);
+      await say('What is your complaint about Rocco?', 1.5);
+      const complaint = await ask(...Object.keys(COMPLAINTS));
+      await say(COMPLAINTS[complaint] ?? 'Yes, we hear that one a lot.', 2);
+      if (!filed) {
+        await say('I just need to verify that you know Rocco.', 2);
+        await captcha(true);
+        await say('That was perfect. Rocco has never passed this.', 2);
+      }
+      await say('Please review your report and press Submit. Take your time.', 2);
+      await review([['Against', 'Rocco Privitera'], ['Complaint', complaint], ['Submitted by', submittedBy], ['Evidence', 'Overwhelming']], false);
+      await say('Thank you. Your report has been moved to the front of the line.', 1.5);
+      await say('The review is complete.', 1);
+      await verdict({
+        stamp: 'APPROVED',
+        good: true,
+        suffix: filed ? `-${filed + 1}` : '',
+        rows: [['Reviewed by', 'Yang Le'], ['Result', 'Rocco has been notified.']],
+        next: 'File another report',
+        reminder: 'You may file as many reports as you like.',
+      });
+    }
+  }
+
+  const RELATIONS = {
+    'Friend': ['A friend', 'I am sorry to hear that.'],
+    'Family': ['Family', 'We offer our support at this time.'],
+    'I have beaten Rocco in the Royal League': ['A Royal League opponent', 'That does not narrow it down.'],
+  };
+  const COMPLAINTS = {
+    'Has never won the Royal League': 'We have several open cases about this.',
+    'Lives on a ferry': 'The ferry has also complained.',
+    'Bailey deserves better': 'Bailey told us the same thing.',
+  };
 
   const REASONS = [
     'The website was found to be accurate.',
@@ -136,7 +197,7 @@
       card.inert = true;
     };
 
-    const captcha = () => {
+    const captcha = (easy) => {
       const grid = el('div', { id: 'squares' });
       // All the same picture, just zoomed, turned or mirrored.
       const looks = ['none', 'scale(1.9)', 'scaleX(-1)', 'scale(3) translateY(8%)', 'rotate(180deg)', 'scale(1.4) rotate(-20deg)', 'scale(2.4) translate(12%, -14%)', 'scale(.6)', 'scale(1.7) scaleX(-1) rotate(12deg)'];
@@ -157,6 +218,13 @@
         verify.addEventListener('click', () => {
           const squares = [...grid.children];
           const picked = squares.filter((s) => s.getAttribute('aria-pressed') === 'true').length;
+          if (easy) {
+            verify.disabled = true;
+            wrong.className = 'right';
+            wrong.textContent = 'Verified. Excellent work.';
+            done();
+            return;
+          }
           if (!picked) { wrong.textContent = 'Please select at least one Rocco.'; return; }
           tries++;
           wrong.textContent = picked < 9 ? `Incorrect. You missed ${9 - picked === 1 ? 'a Rocco' : `${9 - picked} Roccos`}.` : 'Incorrect. One of these is not Rocco.';
@@ -168,17 +236,17 @@
 
     const facts = (rows) => el('dl', {}, ...rows.flatMap(([name, value]) => [el('dt', { textContent: name }), el('dd', { textContent: value })]));
 
-    const review = () => {
+    const review = (rows, slippery) => {
       const submit = el('button', { type: 'button', className: 'solid', textContent: 'Submit' });
-      const arena = el('div', { className: 'arena' }, submit);
+      const arena = el('div', { className: slippery ? 'arena' : 'arena still' }, submit);
       const card = el('div', { className: 'card' },
         el('h3', { textContent: 'Your report' }),
-        facts([['Website', 'RoccoPrivitera.com'], ['Type', 'Compliment'], ['Submitted by', 'Not Rocco'], ['Address', 'Staten Island Ferry, lower deck'], ['Royal League titles', '0'], ['Rating', '5 stars']]),
+        facts(rows),
         arena);
       return step(card, 'Please press Submit.', (done) => {
         let dodges = 0;
         let justMoved = false;
-        const spots = [[0.02, 0.1], [0.95, 0.8], [0.1, 0.9], [0.9, 0.1], [0.45, 0.95], [0.5, 0.4]];
+        const spots = !slippery ? [] : [[0.02, 0.1], [0.95, 0.8], [0.1, 0.9], [0.9, 0.1], [0.45, 0.95], [0.5, 0.4]];
         const dodge = () => {
           const [x, y] = spots[dodges++];
           submit.style.left = `${x * (arena.clientWidth - submit.offsetWidth)}px`;
@@ -196,13 +264,13 @@
       });
     };
 
-    const verdict = (appeal) => {
-      const button = el('button', { type: 'button', className: 'solid', textContent: 'Appeal' });
+    const verdict = ({ stamp, good, suffix, rows, next, reminder }) => {
+      const button = el('button', { type: 'button', className: 'solid', textContent: next });
       const card = el('div', { className: 'card verdict' },
-        el('div', { className: 'stamp', textContent: appeal ? 'DENIED AGAIN' : 'DENIED' }),
-        facts([['Case number', caseNumber + (appeal ? `-A${appeal}` : '')], ['Reviewed by', 'Yang Le'], ['Reason', REASONS[Math.min(appeal, REASONS.length - 1)]]]),
+        el('div', { className: good ? 'stamp good' : 'stamp', textContent: stamp }),
+        facts([['Case number', caseNumber + suffix], ...rows]),
         button);
-      return step(card, 'This case is closed. You may appeal.', (done) => button.addEventListener('click', done, { once: true }));
+      return step(card, reminder, (done) => button.addEventListener('click', done, { once: true }));
     };
 
     script({ say, note, ask, captcha, review, verdict });
