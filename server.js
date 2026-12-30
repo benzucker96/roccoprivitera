@@ -21,7 +21,7 @@ fs.mkdirSync(IMAGES, { recursive: true });
 const defaults = () => ({
   secret: crypto.randomBytes(32).toString('hex'),
   look: { text: 'Rocco Privitera', size: 32, color: '#ffffff', background: '#000000', image: null },
-  link: { title: 'Rocco Privitera', description: '', image: null },
+  link: { title: 'RoccoPrivitera.com', description: '', image: null },
   schedules: [],
   visits: { count: 0, last: null },
 });
@@ -30,6 +30,8 @@ const defaults = () => ({
 const state = fs.existsSync(STATE_FILE)
   ? { ...defaults(), ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }
   : defaults();
+// Bring sites still on the original default title up to the current one.
+if (state.link.title === 'Rocco Privitera') state.link.title = defaults().link.title;
 
 function save() {
   const tmp = STATE_FILE + '.tmp';
@@ -196,7 +198,8 @@ function send(res, status, body, type = 'application/json; charset=utf-8', heade
 }
 
 const HTML = 'text/html; charset=utf-8';
-const file = (name) => fs.readFileSync(path.join(ROOT, 'public', name), 'utf8');
+const raw = (name) => fs.readFileSync(path.join(ROOT, 'public', name));
+const file = (name) => raw(name).toString('utf8');
 const pageTemplate = file('index.html');
 const statics = {
   '/admin': [file('admin.html'), HTML],
@@ -204,6 +207,9 @@ const statics = {
   '/page.js': [file('page.js'), 'text/javascript; charset=utf-8'],
   '/admin.js': [file('admin.js'), 'text/javascript; charset=utf-8'],
   '/admin.css': [file('admin.css'), 'text/css; charset=utf-8'],
+  '/favicon.ico': [raw('favicon.ico'), 'image/x-icon'],
+  '/icon.png': [raw('icon.png'), 'image/png'],
+  '/apple-touch-icon.png': [raw('apple-touch-icon.png'), 'image/png'],
 };
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

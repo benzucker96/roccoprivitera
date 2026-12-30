@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -91,6 +91,15 @@ test('visits count, except for the admin, and survive a restart', async () => {
   const state = await (await call('GET', '/api/admin/state')).json();
   assert.equal(state.visits.count, 1);
   assert.equal(state.look.text, 'normal');
+});
+
+test('icons are served intact and the default link title is the domain', async () => {
+  for (const name of ['favicon.ico', 'icon.png', 'apple-touch-icon.png']) {
+    const res = await fetch(`${base}/${name}`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), readFileSync(`public/${name}`));
+  }
+  assert.match(await (await fetch(base + '/')).text(), /og:title" content="RoccoPrivitera\.com"/);
 });
 
 test('link preview tags are escaped', async () => {
