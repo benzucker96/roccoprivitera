@@ -6,13 +6,13 @@
   const replies = $('replies');
 
   // ---------- the script ----------
-  // say: Dennis talks, after typing for that many seconds. ask: waits for an answer, any answer.
+  // say: Yang Le talks, after typing for that many seconds. ask: waits for an answer, any answer.
 
   async function script({ say, note, ask, captcha, review, verdict }) {
     for (let appeal = 0; ; appeal++) {
       if (!appeal) {
-        await note('You are now connected with Dennis.', 1);
-        await say('Thank you for contacting Website Support. My name is Dennis.', 1.5);
+        await note('You are now connected with Yang Le.', 1);
+        await say('Thank you for contacting Website Support. My name is Yang Le.', 1.5);
         await say('How can I help you today?', 1.5);
         await ask('Take this website down', 'This website is about me');
         await say('I’m sorry to hear that.', 2);
@@ -20,8 +20,8 @@
         await ask('No, a complaint', 'No');
         await say('Thank you. I have recorded your compliment.', 2.5);
       } else {
-        await note('Your appeal has been assigned to Dennis.', 1);
-        await say('Thank you for filing an appeal. My name is Dennis. We have not met.', 2.5);
+        await note('Your appeal has been assigned to Yang Le.', 1);
+        await say('Thank you for filing an appeal. My name is Yang Le. We have not met.', 2.5);
       }
       await say('Can you describe the website?', 2);
       await ask('It has my name on it', 'You can see it');
@@ -30,11 +30,11 @@
       await say('It is very good.', 2.5);
       await ask('Let me speak to a manager', 'That is not the point');
       await say('Of course. I will transfer you to a manager.', 2);
-      await note('Dennis has left the chat.', 1);
-      await note('Dennis (Manager) has joined the chat.', 3.5);
-      await say('Hello, this is Dennis. I understand you have been speaking with Dennis.', 3);
-      await say('How would you rate Dennis?', 2);
-      await ask('1 star', 'You are Dennis');
+      await note('Yang Le has left the chat.', 1);
+      await note('Yang Le (Manager) has joined the chat.', 3.5);
+      await say('Hello, this is Yang Le. I understand you have been speaking with Yang Le.', 3);
+      await say('How would you rate Yang Le?', 2);
+      await ask('1 star', 'You are Yang Le');
       await say('Thank you. Five stars.', 2);
       await say('Before I can process your report, I need to verify that you are Rocco.', 3);
       await captcha();
@@ -50,10 +50,10 @@
 
   const REASONS = [
     'The website was found to be accurate.',
-    'The appeal was reviewed by Dennis, who agreed with Dennis.',
+    'The appeal was reviewed by Yang Le, who agreed with Yang Le.',
     'The website has been here longer than you have.',
     'You have now visited the website several times.',
-    'Dennis is at lunch.',
+    'Yang Le is at lunch.',
   ];
 
   // ---------- how it runs ----------
@@ -70,7 +70,7 @@
   }
 
   let stop = () => {}; // ends the current chat
-  let answer = null; // set while Dennis is waiting for a reply
+  let answer = null; // set while Yang Le is waiting for a reply
   let busyWith = null; // set while a step has to be finished first
 
   function start() {
@@ -89,7 +89,7 @@
     const note = async (text, seconds) => { await wait(seconds); add(el('p', { className: 'note', textContent: text })); };
     const say = async (text, seconds) => {
       await wait(0.5);
-      const typing = add(el('p', { className: 'typing', textContent: 'Dennis is typing…' }));
+      const typing = add(el('p', { className: 'typing', textContent: 'Yang Le is typing…' }));
       await wait(seconds);
       typing.remove();
       add(el('p', { className: 'them', textContent: text }));
@@ -177,7 +177,7 @@
       const button = el('button', { type: 'button', className: 'solid', textContent: 'Appeal' });
       const card = el('div', { className: 'card verdict' },
         el('div', { className: 'stamp', textContent: appeal ? 'DENIED AGAIN' : 'DENIED' }),
-        facts([['Case number', caseNumber + (appeal ? `-A${appeal}` : '')], ['Reviewed by', 'Dennis'], ['Reason', REASONS[Math.min(appeal, REASONS.length - 1)]]]),
+        facts([['Case number', caseNumber + (appeal ? `-A${appeal}` : '')], ['Reviewed by', 'Yang Le'], ['Reason', REASONS[Math.min(appeal, REASONS.length - 1)]]]),
         button);
       return step(card, 'This case is closed. You may appeal.', (done) => button.addEventListener('click', done, { once: true }));
     };
