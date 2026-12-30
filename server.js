@@ -79,10 +79,19 @@ function cleanImage(image, frames) {
   }
   for (const frame of frames) {
     const crop = image.crops?.[frame] ?? {};
-    const num = (v, lo, hi, fallback) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
-    out.crops[frame] = { x: num(crop.x, 0, 1, 0.5), y: num(crop.y, 0, 1, 0.5), zoom: num(crop.zoom, 1, 4, 1) };
+    out.crops[frame] = { x: clamp(crop.x, 0, 1, 0.5), y: clamp(crop.y, 0, 1, 0.5), zoom: clamp(crop.zoom, 1, 4, 1) };
   }
   return out;
+}
+
+const clamp = (v, lo, hi, fallback) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
+
+// Where the text sits on each screen. Anything missing, such as in older saves, is centered.
+function cleanPositions(positions) {
+  return Object.fromEntries(['mobile', 'desktop'].map((name) => {
+    const { x, y } = positions?.[name] ?? {};
+    return [name, { x: clamp(x, 0, 1, 0.5), y: clamp(y, 0, 1, 0.5) }];
+  }));
 }
 
 function cleanLook(look) {
@@ -94,6 +103,7 @@ function cleanLook(look) {
     size: Math.round(look.size),
     color: look.color,
     background: look.background,
+    positions: cleanPositions(look.positions),
     image: cleanImage(look.image, ['mobile', 'desktop']),
   };
 }
@@ -117,8 +127,8 @@ function activeSchedule(now = Date.now()) {
 }
 
 function publicLook() {
-  const { text, size, color, background, image } = activeSchedule()?.look ?? state.look;
-  return { text, size, color, background, image: image && { mobile: `/img/${image.mobile}.jpg`, desktop: `/img/${image.desktop}.jpg` } };
+  const { text, size, color, background, positions, image } = activeSchedule()?.look ?? state.look;
+  return { text, size, color, background, positions: cleanPositions(positions), image: image && { mobile: `/img/${image.mobile}.jpg`, desktop: `/img/${image.desktop}.jpg` } };
 }
 
 const viewers = new Set();

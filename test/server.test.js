@@ -51,6 +51,13 @@ test('saved text reaches open pages and cannot break out of the HTML', async () 
   assert.equal((await shown()).text, text);
 });
 
+test('text position is saved per screen, kept on screen, and centered by default', async () => {
+  await call('PUT', '/api/admin/look', look());
+  assert.deepEqual((await shown()).positions, { mobile: { x: 0.5, y: 0.5 }, desktop: { x: 0.5, y: 0.5 } });
+  await call('PUT', '/api/admin/look', look({ positions: { mobile: { x: 0, y: 7 } } }));
+  assert.deepEqual((await shown()).positions, { mobile: { x: 0, y: 1 }, desktop: { x: 0.5, y: 0.5 } });
+});
+
 test('bad settings are refused', async () => {
   for (const extra of [{ size: 9999 }, { color: 'red' }, { text: 5 }, { image: { source: '../../x' } }]) {
     assert.equal((await call('PUT', '/api/admin/look', look(extra))).status, 400);

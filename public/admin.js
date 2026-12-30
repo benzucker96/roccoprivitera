@@ -82,6 +82,10 @@ class Frame {
     });
     this.screen.addEventListener('pointermove', (e) => this.drag(e));
     for (const type of ['pointerup', 'pointercancel']) this.screen.addEventListener(type, (e) => this.pointers.delete(e.pointerId));
+    // Without this, a quick flick counts as a scroll with momentum, and the browser swallows the next tap to stop it.
+    this.screen.addEventListener('touchmove', (e) => {
+      if (this.img || this.sampleText.contains(e.target)) e.preventDefault();
+    }, { passive: false });
     new ResizeObserver(() => this.draw()).observe(this.screen);
   }
 
@@ -134,10 +138,75 @@ class Frame {
     return { sx: crop.x * iw - sw / 2, sy: crop.y * ih - sh / 2, sw, sh };
   }
 
+  // ---- text position ----
+
+  enableText(onMove) {
+    this.onMove = onMove;
+    this.position = { x: 0.5, y: 0.5 };
+    this.centerButton = el('button', { type: 'button', className: 'plain', textContent: 'Center text', hidden: true });
+    this.centerButton.addEventListener('click', () => this.moveText(0.5, 0.5));
+    this.node.querySelector('figcaption').append(this.centerButton);
+    this.guides = ['x', 'y'].map((axis) => el('div', { className: `guide ${axis}`, hidden: true }));
+    this.screen.append(...this.guides);
+
+    const node = this.sampleText;
+    node.tabIndex = 0;
+    node.setAttribute('role', 'group');
+    node.setAttribute('aria-label', `Text position on ${this.name}. Use the arrow keys to move it.`);
+    let grab = null;
+    node.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); // the picture underneath stays put
+      if (grab) return;
+      node.setPointerCapture(e.pointerId);
+      grab = { id: e.pointerId, x: e.clientX, y: e.clientY, from: { ...this.position } };
+    });
+    node.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== grab?.id) return;
+      const shrink = this.screen.clientWidth / this.width;
+      const along = (axis, delta) => {
+        if (!this.free[axis]) return grab.from[axis];
+        const value = grab.from[axis] + delta / shrink / this.free[axis];
+        // Catches the exact center when within 6 pixels of it.
+        return Math.abs(value - 0.5) * this.free[axis] * shrink < 6 ? 0.5 : value;
+      };
+      const dx = e.clientX - grab.x;
+      const dy = e.clientY - grab.y;
+      if (!grab.moved && Math.hypot(dx, dy) < 4) return;
+      grab.moved = true;
+      this.moveText(along('x', dx), along('y', dy));
+      this.guides[0].hidden = this.position.x !== 0.5;
+      this.guides[1].hidden = this.position.y !== 0.5;
+    });
+    for (const type of ['pointerup', 'pointercancel']) node.addEventListener(type, (e) => {
+      if (e.pointerId !== grab?.id) return;
+      grab = null;
+      for (const guide of this.guides) guide.hidden = true;
+    });
+    node.addEventListener('keydown', (e) => {
+      const [x, y] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [];
+      if (x === undefined) return;
+      e.preventDefault();
+      this.moveText(this.position.x + x * 0.02, this.position.y + y * 0.02);
+    });
+  }
+
+  moveText(x, y) {
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    this.position = { x: clamp(x), y: clamp(y) };
+    this.drawText();
+    this.onMove();
+  }
+
+  drawText() {
+    if (!this.position || !this.size) return;
+    this.free = layoutText(this.sampleText, this.size, this.position);
+    this.centerButton.hidden = this.position.x === 0.5 && this.position.y === 0.5;
+  }
+
   draw() {
     const shrink = this.screen.clientWidth / this.width;
     this.sample.style.transform = `scale(${shrink})`;
-    if (this.size) fitText(this.sampleText, this.size);
+    this.drawText();
     if (!this.source) return;
     const { sx, sy, sw } = this.region();
     const scale = this.screen.clientWidth / sw;
@@ -171,7 +240,7 @@ class ImagePicker {
     this.removeButton = el('button', { type: 'button', textContent: 'Remove' });
     this.error = el('p', { className: 'error' });
     this.error.setAttribute('role', 'alert');
-    this.hint = el('p', { className: 'dim', textContent: `Drag inside ${names.length > 1 ? 'each' : 'the'} preview to position it.` });
+    this.hint = el('p', { className: 'dim', textContent: 'Drag the picture in the preview to position it.' });
     this.buttons = [el('label', { className: 'button' }, this.input, this.inputLabel), this.removeButton, this.hint, this.error];
     this.input.addEventListener('change', () => this.pick(this.input.files[0]));
     this.removeButton.addEventListener('click', () => { this.show(null); changed(); });
@@ -243,6 +312,7 @@ class LookEditor {
     this.input = Object.fromEntries([...this.node.querySelectorAll('[name]')].map((n) => [n.getAttribute('name'), n]));
     this.picker = new ImagePicker(['mobile', 'desktop'], onChange);
     this.node.querySelector('.image-buttons').append(...this.picker.buttons);
+    for (const frame of this.picker.frames) frame.enableText(onChange);
     this.node.querySelector('.frames').append(...this.picker.frames.map((f) => f.node));
     this.node.querySelector('.fields').addEventListener('input', (e) => {
       if (e.target.type === 'file') return;
@@ -253,6 +323,7 @@ class LookEditor {
 
   load(look) {
     for (const key of ['text', 'size', 'color', 'background']) this.input[key].value = look[key];
+    for (const frame of this.picker.frames) frame.position = { x: 0.5, y: 0.5, ...look.positions?.[frame.name] };
     this.preview();
     return this.picker.load(look.image);
   }
@@ -270,12 +341,13 @@ class LookEditor {
       frame.sampleText.textContent = text;
       frame.sampleText.style.color = color;
       frame.size = size;
-      fitText(frame.sampleText, size);
+      frame.drawText();
     }
   }
 
   async value() {
-    return { ...this.fields(), image: await this.picker.value() };
+    const positions = Object.fromEntries(this.picker.frames.map((f) => [f.name, { ...f.position }]));
+    return { ...this.fields(), positions, image: await this.picker.value() };
   }
 }
 

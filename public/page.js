@@ -4,6 +4,8 @@ const portrait = matchMedia('(max-aspect-ratio: 1/1)');
 let look = JSON.parse(document.getElementById('look').textContent);
 let turn = 0;
 
+const place = () => layoutText(text, look.size, portrait.matches ? look.positions.mobile : look.positions.desktop);
+
 async function show() {
   const mine = ++turn;
   const src = look.image && (portrait.matches ? look.image.mobile : look.image.desktop);
@@ -16,14 +18,14 @@ async function show() {
   }
   text.textContent = look.text;
   text.style.color = look.color;
-  fitText(text, look.size);
+  place();
   page.style.backgroundColor = document.body.style.backgroundColor = document.documentElement.style.backgroundColor = look.background;
   document.querySelector('meta[name=theme-color]').content = look.background;
   page.style.backgroundImage = src ? `url("${src}")` : 'none';
 }
 show();
 portrait.addEventListener('change', show);
-addEventListener('resize', () => fitText(text, look.size));
+addEventListener('resize', place);
 
 let events;
 let retry;

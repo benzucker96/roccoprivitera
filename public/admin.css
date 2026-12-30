@@ -10,6 +10,8 @@ button, .button { display: inline-flex; align-items: center; justify-content: ce
 button:active, .button:active { opacity: .7; }
 button:disabled { opacity: .5; cursor: default; }
 button.primary { background: #fff; color: #000; border-color: #fff; }
+.frame figcaption button { position: relative; min-height: 0; font-size: 14px; }
+.frame figcaption button::before { content: ""; position: absolute; inset: -12px; }
 button.plain { background: none; border: 0; padding: 0; text-decoration: underline; }
 :focus-visible, .button:focus-within { outline: 2px solid #7ab8ff; outline-offset: 2px; }
 .error { color: var(--bad); }
@@ -51,13 +53,19 @@ input[type=color] { width: 100%; height: 44px; padding: 4px; background: #111; b
 .frame.mobile { flex: 390 1 0; max-width: 220px; }
 .frame.desktop { flex: 900 1 0; }
 .frame.card { width: 100%; max-width: 560px; }
-.frame figcaption { margin-bottom: 8px; color: var(--dim); }
+.frame figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-bottom: 8px; color: var(--dim); }
 .frame .screen { position: relative; overflow: hidden; display: flex; box-shadow: 0 0 0 1px var(--line); border-radius: 6px; }
 .frame.has-image .screen { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .frame.has-image .screen:active { cursor: grabbing; }
 .frame img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; pointer-events: none; user-select: none; }
-.frame .sample { padding: 24px; position: absolute; top: 0; left: 0; display: flex; overflow: hidden; transform-origin: 0 0; pointer-events: none; }
-.frame .sample div { margin: auto; max-width: 100%; line-height: 1.25; text-align: center; white-space: pre-wrap; overflow-wrap: break-word; }
+.frame .sample { padding: 16px; position: absolute; top: 0; left: 0; display: flex; overflow: hidden; transform-origin: 0 0; pointer-events: none; }
+.frame .sample div { flex: none; align-self: flex-start; position: relative; cursor: move; pointer-events: auto; touch-action: none; max-width: 100%; line-height: 1.25; text-align: center; white-space: pre-wrap; overflow-wrap: break-word; }
+/* Bigger grab area, since previews are scaled down */
+.frame .sample div:not(.measuring)::before { content: ""; position: absolute; inset: -44px; }
+.frame.card .sample { display: none; }
+.guide { position: absolute; background: #7ab8ff; pointer-events: none; }
+.guide.x { left: 50%; top: 0; bottom: 0; width: 1px; }
+.guide.y { top: 50%; left: 0; right: 0; height: 1px; }
 .zoom { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 8px; color: var(--dim); }
 
 .bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 28px -4px 0; padding: 14px 4px max(14px, env(safe-area-inset-bottom)); background: #000; border-top: 1px solid var(--line); }
