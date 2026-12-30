@@ -19,6 +19,11 @@
         await say('To confirm, you would like to submit a compliment?', 2.5);
         await ask('No, a complaint', 'No');
         await say('Thank you. I have recorded your compliment.', 2.5);
+        await say('What is your home address?', 2);
+        await ask('The Staten Island Ferry', 'I would rather not say');
+        await say('I have you on the Staten Island Ferry. Upper or lower deck?', 2.5);
+        await ask('Lower deck', 'I do not live on the ferry');
+        await say('Lower deck. Thank you.', 2);
       } else {
         await note('Your appeal has been assigned to Yang Le.', 1);
         await say('Thank you for filing an appeal. My name is Yang Le. We have not met.', 2.5);
@@ -37,8 +42,24 @@
       await ask('1 star', 'You are Yang Le');
       await say('Thank you. Five stars.', 2);
       await say('Before I can process your report, I need to verify that you are Rocco.', 3);
+      if (!appeal) {
+        await say('Security question: how many times have you won the Royal League?', 2.5);
+        const titles = await ask('At least once', 'Zero');
+        if (/^\W*(0|zero|none|never)\b/i.test(titles)) await say('Correct. That must have been difficult to type.', 2.5);
+        else await say('That is incorrect. The answer is zero.', 2.5);
+      } else {
+        await say('Have you won the Royal League since your last report?', 2.5);
+        await ask('No', 'Not yet');
+        await say('I did not need to ask.', 2);
+      }
       await captcha();
       await say('You were unable to verify that you are Rocco.', 2.5);
+      if (!appeal) {
+        await say('Is there anyone who can vouch for you?', 2);
+        await ask('My dog, Bailey', 'No');
+        await say('We have a Bailey on file. One moment while I call.', 2);
+        await say('I have spoken with Bailey. Bailey does not know you.', 6);
+      }
       await say('This is consistent with our records of Rocco. We can continue.', 3);
       await say('Please review your report and press Submit.', 2);
       await review();
@@ -51,8 +72,9 @@
   const REASONS = [
     'The website was found to be accurate.',
     'The appeal was reviewed by Yang Le, who agreed with Yang Le.',
-    'The website has been here longer than you have.',
-    'You have now visited the website several times.',
+    'Only Royal League champions may remove a website.',
+    'Bailey likes the website.',
+    'We mailed you a form, but the ferry had already left.',
     'Yang Le is at lunch.',
   ];
 
@@ -101,9 +123,10 @@
         return button;
       }));
       log.scrollTop = log.scrollHeight;
-      await new Promise((resolve) => { answer = resolve; });
+      const reply = await new Promise((resolve) => { answer = resolve; });
       answer = null;
       replies.replaceChildren();
+      return reply;
     };
     const step = async (card, reminder, run) => {
       add(card);
@@ -150,7 +173,7 @@
       const arena = el('div', { className: 'arena' }, submit);
       const card = el('div', { className: 'card' },
         el('h3', { textContent: 'Your report' }),
-        facts([['Website', 'RoccoPrivitera.com'], ['Type', 'Compliment'], ['Submitted by', 'Not Rocco'], ['Rating', '5 stars']]),
+        facts([['Website', 'RoccoPrivitera.com'], ['Type', 'Compliment'], ['Submitted by', 'Not Rocco'], ['Address', 'Staten Island Ferry, lower deck'], ['Royal League titles', '0'], ['Rating', '5 stars']]),
         arena);
       return step(card, 'Please press Submit.', (done) => {
         let dodges = 0;
@@ -187,7 +210,7 @@
 
   function send(text) {
     add(el('p', { className: 'me', textContent: text }));
-    if (answer) answer();
+    if (answer) answer(text);
     else if (busyWith) add(el('p', { className: 'them', textContent: busyWith }));
   }
 
