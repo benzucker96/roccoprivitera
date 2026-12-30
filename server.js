@@ -190,6 +190,7 @@ const file = (name) => fs.readFileSync(path.join(ROOT, 'public', name), 'utf8');
 const pageTemplate = file('index.html');
 const statics = {
   '/admin': [file('admin.html'), HTML],
+  '/fit.js': [file('fit.js'), 'text/javascript; charset=utf-8'],
   '/page.js': [file('page.js'), 'text/javascript; charset=utf-8'],
   '/admin.js': [file('admin.js'), 'text/javascript; charset=utf-8'],
   '/admin.css': [file('admin.css'), 'text/css; charset=utf-8'],

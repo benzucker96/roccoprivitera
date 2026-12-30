@@ -29,7 +29,7 @@ async function api(method, path, body) {
 // ---------- images and cropping ----------
 
 const FRAMES = {
-  mobile: { label: 'Mobile', width: 390, height: 844, output: 1080 },
+  mobile: { label: 'Mobile', width: 390, height: 750, output: 1080 },
   desktop: { label: 'Desktop', width: 1440, height: 810, output: 2560 },
   card: { label: 'Link image', width: 1200, height: 630, output: 1200 },
 };
@@ -137,6 +137,7 @@ class Frame {
   draw() {
     const shrink = this.screen.clientWidth / this.width;
     this.sample.style.transform = `scale(${shrink})`;
+    if (this.size) fitText(this.sampleText, this.size);
     if (!this.source) return;
     const { sx, sy, sw } = this.region();
     const scale = this.screen.clientWidth / sw;
@@ -268,7 +269,8 @@ class LookEditor {
       frame.screen.style.background = background;
       frame.sampleText.textContent = text;
       frame.sampleText.style.color = color;
-      frame.sampleText.style.fontSize = `${size}px`;
+      frame.size = size;
+      fitText(frame.sampleText, size);
     }
   }
 
@@ -303,7 +305,7 @@ class SaveBar {
   say(text, isError = false) { this.status.textContent = text; this.status.className = isError ? 'error' : 'dim'; }
 }
 
-const formatTime = (t) => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const formatTime = (t) => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
 function toLocalInput(t) {
   const d = new Date(t);
   return new Date(t - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -417,7 +419,7 @@ function buildLinkPanel() {
 function update(next) {
   data = next;
   const { count, last } = data.visits;
-  $('visits').textContent = count ? `${count.toLocaleString()} ${count === 1 ? 'visit' : 'visits'}, last ${formatTime(last)}` : 'No visits yet';
+  $('visits').textContent = count ? `${count.toLocaleString()} ${count === 1 ? 'visit' : 'visits'}, last ${new Date(last).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'No visits yet';
   refresh();
 }
 

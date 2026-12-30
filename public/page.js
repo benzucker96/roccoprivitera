@@ -16,22 +16,31 @@ async function show() {
   }
   text.textContent = look.text;
   text.style.color = look.color;
-  text.style.fontSize = look.size + 'px';
-  page.style.backgroundColor = document.body.style.backgroundColor = look.background;
+  fitText(text, look.size);
+  page.style.backgroundColor = document.body.style.backgroundColor = document.documentElement.style.backgroundColor = look.background;
+  document.querySelector('meta[name=theme-color]').content = look.background;
   page.style.backgroundImage = src ? `url("${src}")` : 'none';
 }
 show();
 portrait.addEventListener('change', show);
+addEventListener('resize', () => fitText(text, look.size));
 
+let events;
+let retry;
 function listen() {
-  const events = new EventSource('/api/events');
+  clearTimeout(retry);
+  events?.close();
+  events = new EventSource('/api/events');
   events.onmessage = (event) => { look = JSON.parse(event.data); show(); };
   events.onerror = () => {
     // Browsers retry dropped connections, but give up on error pages, such as during a deploy.
-    if (events.readyState === EventSource.CLOSED) setTimeout(listen, 4000);
+    if (events.readyState === EventSource.CLOSED) retry = setTimeout(listen, 4000);
   };
 }
 listen();
+// Phones quietly drop the connection while the screen is locked or another app is open.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) listen(); });
+addEventListener('pageshow', (event) => { if (event.persisted) listen(); });
 
 fetch('/api/visit', { method: 'POST', keepalive: true }).catch(() => {});
 
