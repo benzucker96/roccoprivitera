@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Admin</title>
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<form id="login" hidden>
+  <label for="passcode">Passcode</label>
+  <input id="passcode" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]{6}" required>
+  <p id="login-error" class="error" role="alert"></p>
+  <a href="/">Back to the page</a>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <p id="visits"></p>
+    <nav><a href="/" target="_blank">View page</a><button type="button" id="logout" class="plain">Sign out</button></nav>
+  </header>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-look" aria-controls="panel-look" aria-selected="true">Page</button>
+    <button type="button" role="tab" id="tab-schedule" aria-controls="panel-schedule" aria-selected="false">Scheduled</button>
+    <button type="button" role="tab" id="tab-link" aria-controls="panel-link" aria-selected="false">Link preview</button>
+  </div>
+  <section id="panel-look" role="tabpanel" aria-labelledby="tab-look"></section>
+  <section id="panel-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden></section>
+  <section id="panel-link" role="tabpanel" aria-labelledby="tab-link" hidden></section>
+</div>
+
+<template id="look-fields">
+  <div class="look">
+    <div class="fields">
+      <label class="field">Text<textarea name="text" rows="3" maxlength="2000"></textarea></label>
+      <label class="field">Text size <output name="sizeOut"></output><input name="size" type="range" min="10" max="200"></label>
+      <div class="colors">
+        <label class="field">Text color<input name="color" type="color"></label>
+        <label class="field">Background color<input name="background" type="color"></label>
+      </div>
+      <div class="field">Background image<div class="image-buttons"></div></div>
+    </div>
+    <div class="frames"></div>
+  </div>
+</template>
+<script src="/admin.js"></script>
+</body>
+</html>
